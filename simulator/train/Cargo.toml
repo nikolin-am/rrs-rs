@@ -20,3 +20,4 @@ joint-pneumo-hose = { path = "../joint-pneumo-hose" }
 [dev-dependencies]
 euler = { path = "../euler" }
 freightcar = { path = "../freightcar" }
+cfg-xml = { path = "../../CfgXml" }

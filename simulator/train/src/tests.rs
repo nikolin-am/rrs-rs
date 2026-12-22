@@ -67,6 +67,7 @@ impl Rig {
     fn new(joints_connected: bool) -> Self {
         let connected = Rc::new(Cell::new(joints_connected));
         let env = Rc::new(TrainEnv {
+            trains_dir: PathBuf::from("/t"),
             solver_factory: Rc::new(euler::create),
             solver_config: SolverConfig::default(),
             dirs: ConfigDirs { vehicles: PathBuf::from("/v"), devices: PathBuf::from("/d") },
@@ -449,4 +450,121 @@ fn path_hook_runs_once_per_interval() {
     }));
     tr.step(&SimulatorTime::new(0.0), 0.02, &mut rig.devs);
     assert_eq!(calls.get(), 2, "по разу на вагон");
+}
+
+//------------------------------------------------------------------------------
+// loadTrain
+//------------------------------------------------------------------------------
+mod load_tests {
+    use super::*;
+
+    const TRAIN_XML: &str = r#"<?xml version="1.0"?>
+<Config>
+  <Common>
+    <ChargingPressure>0.45</ChargingPressure>
+    <InitMainResPressure>0,8</InitMainResPressure>
+    <NoAir>true</NoAir>
+  </Common>
+  <Vehicle>
+    <ModuleConfig>freight</ModuleConfig>
+    <ModuleConfigDir>freight-dir</ModuleConfigDir>
+    <Count>2</Count>
+    <PayloadCoeff>0.5</PayloadCoeff>
+    <IsBrakeShoes>true</IsBrakeShoes>
+  </Vehicle>
+  <Vehicle>
+    <ModuleConfig>freight</ModuleConfig>
+    <ModuleConfigDir>freight-dir</ModuleConfigDir>
+    <Count>1</Count>
+    <IsOrientationForward>false</IsOrientationForward>
+  </Vehicle>
+</Config>"#;
+
+    /// Завантажувач: склад з XML, решта — з пам'яті
+    fn xml_loader(rig: &Rig, train: &'static str) -> Rc<dyn ConfigLoader> {
+        let inner = rig.env.loader.clone();
+        Rc::new(move |p: &Path| -> Option<Box<dyn ConfigReader>> {
+            let name = p.file_name()?.to_str()?;
+            if name == "test.xml" {
+                return Some(Box::new(cfg_xml::XmlConfig::parse(train).ok()?));
+            }
+            // freight.xml без Module — імя модуля береться з секції складу
+            inner.open(p)
+        })
+    }
+
+    fn factories(rig: &Rig) -> VehicleFactories {
+        let (dirs, loader) = (rig.env.dirs.clone(), rig.env.loader.clone());
+        let mut f = VehicleFactories::new();
+        f.register("freightcar", move || {
+            Box::new(FreightCar::new(FreightCarEnv {
+                dirs: dirs.clone(),
+                loader: loader.clone(),
+                modules: ModuleFactories::default(),
+            }))
+        });
+        f
+    }
+
+    fn load(train: &'static str, first_model_idx: Option<usize>) -> Option<(Train, DeviceRegistry)> {
+        let mut rig = Rig::new(true);
+        let base = xml_loader(&rig, train);
+        let loader = base;
+        let e = &rig.env;
+        let env = Rc::new(TrainEnv {
+            trains_dir: PathBuf::from("/t"),
+            solver_factory: e.solver_factory.clone(),
+            solver_config: e.solver_config,
+            dirs: e.dirs.clone(),
+            loader,
+            joints: JointFactories::default(),
+        });
+        let f = factories(&rig);
+        let t = Train::load(env, "test", "route1", &InitData::default(), first_model_idx, &f, &mut rig.devs)?;
+        Some((t, rig.devs))
+    }
+
+    #[test]
+    fn loads_groups_and_params() {
+        // freight.xml в тестовому завантажувачі не містить Module → береться
+        // з секції складу; додаємо його в XML
+        let xml: &'static str = Box::leak(TRAIN_XML.replace("<Count>2", "<Module>freightcar</Module><Count>2")
+            .replace("<Count>1", "<Module>freightcar</Module><Count>1")
+            .into_boxed_str());
+        let (t, _devs) = load(xml, Some(10)).expect("load");
+        assert_eq!(t.vehicles().len(), 3);
+        let v = t.vehicles();
+        assert_eq!(v[0].base().model_idx, 10);
+        assert_eq!(v[2].base().model_idx, 12);
+        assert_eq!(v[0].base().route_dir, "route1");
+        assert_eq!(v[0].base().config_dir, "freight-dir");
+        assert_eq!(v[0].base().module_name, "freightcar");
+        assert_eq!(v[0].base().module_dir, "freightcar");
+        assert!(v[0].base().is_brake_shoes);
+        assert!(!v[2].base().is_brake_shoes);
+        assert_eq!(v[0].base().dir, 1);
+        assert_eq!(v[2].base().dir, -1);
+    }
+
+    #[test]
+    fn no_model_idx_keeps_default() {
+        let xml: &'static str = Box::leak(TRAIN_XML.replace("<Count>", "<Module>freightcar</Module><Count>").into_boxed_str());
+        let (t, _) = load(xml, None).expect("load");
+        assert_eq!(t.vehicles()[1].base().model_idx, 0);
+    }
+
+    #[test]
+    fn errors_give_none() {
+        // немає ModuleConfig
+        let xml = "<Config><Vehicle><Count>1</Count></Vehicle></Config>";
+        assert!(load(xml, None).is_none());
+        // невідомий модуль
+        let xml = "<Config><Vehicle><ModuleConfig>freight</ModuleConfig><Module>nope</Module><Count>1</Count></Vehicle></Config>";
+        assert!(load(xml, None).is_none());
+        // Count = 0
+        let xml = "<Config><Vehicle><ModuleConfig>freight</ModuleConfig><Module>freightcar</Module></Vehicle></Config>";
+        assert!(load(xml, None).is_none());
+        // немає секцій Vehicle
+        assert!(load("<Config/>", None).is_none());
+    }
 }

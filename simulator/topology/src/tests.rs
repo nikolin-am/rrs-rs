@@ -770,6 +770,7 @@ fn train_runs_along_topology() {
     let (topo, _a, b, _) = line_ab();
     let topo = Rc::new(RefCell::new(topo));
     let env = Rc::new(TrainEnv {
+        trains_dir: "/t".into(),
         solver_factory: Rc::new(euler::create),
         solver_config: SolverConfig::default(),
         dirs: ConfigDirs { vehicles: "/v".into(), devices: "/d".into() },

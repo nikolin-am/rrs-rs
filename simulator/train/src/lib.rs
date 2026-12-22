@@ -40,6 +40,9 @@ use physics::Physics;
 use solver::{Solver, StepLimits};
 use vehicle::{ProfilePoint, Vehicle};
 
+mod load;
+pub use load::{VehicleCtor, VehicleFactories};
+
 /// `DISTANCE_TO_COUPLE_TRAINS`, м
 pub const DISTANCE_TO_COUPLE_TRAINS: f64 = 10.0;
 
@@ -95,6 +98,8 @@ impl Default for JointFactories {
 
 /// Усе, що складу потрібно ззовні
 pub struct TrainEnv {
+    /// Каталог конфігів складів (`cfg/trains`)
+    pub trains_dir: PathBuf,
     pub solver_factory: SolverFactory,
     pub solver_config: SolverConfig,
     pub dirs: ConfigDirs,
