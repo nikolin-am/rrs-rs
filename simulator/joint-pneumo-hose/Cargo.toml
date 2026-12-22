@@ -1,0 +1,10 @@
+[package]
+name = "joint-pneumo-hose"
+description = "З'єднання рукавів пневмомагістралі (з лініями ЕПТ або без)"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+
+[dependencies]
+physics.workspace = true
+device.workspace = true

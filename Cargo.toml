@@ -1,0 +1,40 @@
+[workspace]
+resolver = "2"
+members = [
+    "common-headers",
+    "libJournal",
+    "CfgReader",
+    "CfgXml",
+    "simulator/physics",
+    "simulator/solver",
+    "simulator/euler",
+    "simulator/euler2",
+    "simulator/rk4",
+    "simulator/rkf5",
+    "simulator/device",
+    "simulator/vehicle",
+    "simulator/derail",
+    "simulator/joint-coupling",
+    "simulator/joint-coupling-sa3",
+    "simulator/joint-pneumo-hose",
+    "simulator/vr483",
+    "simulator/freightcar",
+    "simulator/train",
+    "simulator/topology",
+    # "simulator/ar265",  # ще не зібраний
+    # "simulator/krm395",  # ще не зібраний
+    # "simulator/kvt254",  # ще не зібраний
+]
+
+[workspace.package]
+edition = "2021"
+version = "0.1.0"
+license = "GPL-2.0-or-later"
+
+[workspace.dependencies]
+common-headers = { path = "common-headers" }
+journal = { path = "libJournal" }
+cfg-reader = { path = "CfgReader" }
+physics = { path = "simulator/physics" }
+solver = { path = "simulator/solver" }
+device = { path = "simulator/device" }

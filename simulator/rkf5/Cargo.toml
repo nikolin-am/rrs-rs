@@ -1,0 +1,9 @@
+[package]
+name = "rkf5"
+description = "Розв'язувач ОДУ rkf5 (порт simulator/rkf5 RRS)"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+
+[dependencies]
+solver.workspace = true

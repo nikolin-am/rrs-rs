@@ -1,0 +1,9 @@
+[package]
+name = "solver"
+description = "Типи та інтерфейси розв'язувачів ОДУ RRS"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+
+[dependencies]
+

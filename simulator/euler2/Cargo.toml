@@ -1,0 +1,9 @@
+[package]
+name = "euler2"
+description = "Розв'язувач ОДУ euler2 (порт simulator/euler2 RRS)"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+
+[dependencies]
+solver.workspace = true

@@ -1,0 +1,9 @@
+[package]
+name = "rk4"
+description = "Розв'язувач ОДУ rk4 (порт simulator/rk4 RRS)"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+
+[dependencies]
+solver.workspace = true

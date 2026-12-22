@@ -1,0 +1,10 @@
+[package]
+name = "vr483"
+description = "Повітророзподільник вантажного вагона ВР483"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+
+[dependencies]
+physics.workspace = true
+device.workspace = true

@@ -1,0 +1,19 @@
+[package]
+name = "topology"
+description = "Топологія колії: треки, траєкторії, стрілки (порт simulator/topology RRS, ядро)"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+
+[dependencies]
+journal.workspace = true
+cfg-reader.workspace = true
+physics.workspace = true
+vehicle = { path = "../vehicle" }
+
+[dev-dependencies]
+cfg-xml = { path = "../../CfgXml" }
+train = { path = "../train" }
+euler = { path = "../euler" }
+common-headers.workspace = true
+device = { path = "../device" }

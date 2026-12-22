@@ -1,0 +1,9 @@
+[package]
+name = "derail"
+description = "Статична оцінка сходження з рейок від поздовжнього стиску в кривій"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+
+[dependencies]
+physics.workspace = true

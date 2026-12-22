@@ -1,0 +1,12 @@
+[package]
+name = "krm395"
+description = "Пристрій krm395 (порт з RRS)"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+
+[dependencies]
+common-headers.workspace = true
+journal.workspace = true
+physics.workspace = true
+device.workspace = true

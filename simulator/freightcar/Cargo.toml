@@ -1,0 +1,19 @@
+[package]
+name = "freightcar"
+description = "Вантажний вагон (порт addons/freightcar RRS)"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+
+[dependencies]
+common-headers.workspace = true
+journal.workspace = true
+cfg-reader.workspace = true
+physics.workspace = true
+device.workspace = true
+vehicle = { path = "../vehicle" }
+vr483 = { path = "../vr483" }
+
+[dev-dependencies]
+joint-coupling-sa3 = { path = "../joint-coupling-sa3" }
+joint-pneumo-hose = { path = "../joint-pneumo-hose" }

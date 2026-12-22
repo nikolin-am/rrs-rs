@@ -1,0 +1,9 @@
+[package]
+name = "cfg-xml"
+description = "Мінімальний XML-читач конфігів RRS (реалізація ConfigReader без зовнішніх залежностей)"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+
+[dependencies]
+cfg-reader.workspace = true

@@ -1,0 +1,13 @@
+[package]
+name = "device"
+description = "Базовий Device та пристрої з бібліотеки device RRS"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+
+[dependencies]
+common-headers.workspace = true
+journal.workspace = true
+cfg-reader.workspace = true
+physics.workspace = true
+solver.workspace = true

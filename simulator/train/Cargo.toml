@@ -1,0 +1,22 @@
+[package]
+name = "train"
+description = "Склад (порт simulator/train RRS): вагони, з'єднання, крок інтегрування"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+
+[dependencies]
+common-headers.workspace = true
+journal.workspace = true
+cfg-reader.workspace = true
+physics.workspace = true
+solver.workspace = true
+device.workspace = true
+vehicle = { path = "../vehicle" }
+joint-coupling = { path = "../joint-coupling" }
+joint-coupling-sa3 = { path = "../joint-coupling-sa3" }
+joint-pneumo-hose = { path = "../joint-pneumo-hose" }
+
+[dev-dependencies]
+euler = { path = "../euler" }
+freightcar = { path = "../freightcar" }

@@ -1,0 +1,9 @@
+[package]
+name = "cfg-reader"
+description = "Інтерфейс читання XML-конфігів (аналог CfgReader RRS)"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+
+[dependencies]
+

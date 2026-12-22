@@ -1,0 +1,12 @@
+[package]
+name = "ar265"
+description = "Пристрій ar265 (порт з RRS)"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+
+[dependencies]
+common-headers.workspace = true
+journal.workspace = true
+physics.workspace = true
+device.workspace = true

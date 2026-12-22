@@ -1,0 +1,9 @@
+[package]
+name = "joint-coupling"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+
+[dependencies]
+physics.workspace = true
+device.workspace = true
