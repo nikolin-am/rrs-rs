@@ -11,7 +11,8 @@
 //!   (потім — WASM); ті самі імена модулів у конфігу;
 //! - `vc_inputs` замінено структурою `FreightCarControls` і `set_control(id, v)`;
 //! - `prev/next_vehicle` — прапорці `has_prev_vehicle` / `has_next_vehicle`;
-//! - реєстратор (`isRegistratorOn`) і відлагоджувальний вивід не портовано.
+//! - реєстратор (`isRegistratorOn`) пише `debug_msg` повітророзподільника у
+//!   `../graphs/freightcar_<model_idx>_<мітка>.txt` (каталог — `Registrator::set_output_dir`).
 //!
 //! Відомі розбіжності й нюанси:
 //! - `Order` з XML перевиділяє стан пристрою (`DeviceBase::load_configuration`),
@@ -38,6 +39,7 @@ use cfg_reader::{ConfigLoader, ConfigReader};
 use common_headers::datetime::SimulatorTime;
 use common_headers::sound_signal::SoundState;
 use device::airdistributor::AirDistributor;
+use device::registrator::Registrator;
 use device::brake_auto_mode::BrakeAutoMode;
 use device::brake_shoes::BrakeShoes;
 use device::coupling::Coupling;
@@ -235,6 +237,7 @@ pub struct FreightCar {
     brake_mech: BrakeMech,
     brake_mech_config: String,
     is_registrator_on: bool,
+    registrator: Option<Registrator>,
 
     brake_shoes: Vec<BrakeShoes>,
     brake_shoes_set: TriggerControl,
@@ -242,6 +245,17 @@ pub struct FreightCar {
 }
 
 impl FreightCar {
+    fn init_registrator(&mut self) {
+        let mut reg = Registrator::default();
+        reg.set_file_name(&format!("freightcar_{}", self.base.model_idx));
+        reg.set_replace_dot_by_comma(true);
+        reg.init();
+        if self.air_dist_module == "vr483" {
+            reg.print(REGISTRATOR_VR483_HEADER, 0.0);
+        }
+        self.registrator = Some(reg);
+    }
+
     pub fn new(env: FreightCarEnv) -> Self {
         let mut base = VehicleBase::new();
         base.analog_signal = vec![0.0; signals::SIGNALS_NUM_TOTAL];
@@ -281,6 +295,7 @@ impl FreightCar {
             brake_mech: BrakeMech::new(4),
             brake_mech_config: "carbrakes-mech-composite".into(),
             is_registrator_on: false,
+            registrator: None,
             brake_shoes: Vec::new(),
             brake_shoes_set: TriggerControl::new(),
             shoes_force: 0.0,
@@ -752,7 +767,7 @@ impl Vehicle for FreightCar {
         self.init_couplings(devs);
         self.init_brakes_equipment(devs);
         if self.is_registrator_on {
-            journal::info("FreightCar: Registrator is not ported, ignoring isRegistratorOn");
+            self.init_registrator();
         }
     }
 
@@ -837,8 +852,14 @@ impl Vehicle for FreightCar {
         self.step_couplings(t, dt, devs);
         self.step_brakes_equipment(t, dt, devs);
         self.step_epb(devs);
+        if let Some(reg) = self.registrator.as_mut() {
+            reg.print(&self.air_dist.debug_msg(), dt);
+        }
     }
 }
+
+/// Заголовок таблиці реєстратора для ВР483
+const REGISTRATOR_VR483_HEADER: &str = "  time  ; pBP   ; pBC   ; pSR   ; pRK   ; pZK   ; pKDR  ; pBCref; BPsr   ; MKzk km; MKzk pl; ZKrk gp; ZKrk pd; MKrk pd; ZKkdr  ; ZKkdr d; MKkdr d; KDRbc  ; KDRatm ; KDRatmd; SRbc f ; SRbc s ; BCatm  ; poz d ; poz gp; poz up";
 
 #[cfg(test)]
 mod tests;

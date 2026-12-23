@@ -27,10 +27,12 @@ pub mod brake_crane;
 pub mod brake_device;
 pub mod loco_crane;
 pub mod reservoir;
+pub mod registrator;
 
 pub mod epb_2line_control;
 pub mod epb_converter;
 
 pub use device::{ConfigDirs, ConfigReader, Device, DeviceBase, StateVector, ZERO};
 pub use device_joint::{Joint, JointBase};
+pub use registrator::Registrator;
 pub use device_registry::{DeviceId, DeviceRegistry};
