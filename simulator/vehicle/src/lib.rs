@@ -32,6 +32,8 @@ pub struct ProfilePoint {
     pub inclination: f64,
     /// Кривизна, 1/м
     pub curvature: f64,
+    /// Кут підвищення зовнішньої рейки в кривій, рад (топологія поки не задає: 0)
+    pub cant: f64,
     pub position: Vec3,
     pub orth: Vec3,
     pub right: Vec3,
@@ -44,6 +46,7 @@ impl Default for ProfilePoint {
             railway_coord: 0.0,
             inclination: 0.0,
             curvature: 0.0,
+            cant: 0.0,
             position: Vec3::ZERO,
             orth: Vec3::Y,
             right: Vec3::X,
@@ -77,6 +80,8 @@ pub struct VehicleBase {
     pub payload_mass: f64,
     pub payload_coeff: f64,
     pub full_mass: f64,
+    /// Висота центра мас над головкою рейки, м (ключ `CenterOfMassHeight`)
+    pub cg_height: f64,
     pub length: f64,
 
     // Основний опір руху: w = b0 + (b1 + b2·V + b3·V²)/q
@@ -172,6 +177,7 @@ impl Default for VehicleBase {
             payload_mass: 65000.0,
             payload_coeff: 0.0,
             full_mass,
+            cg_height: 1.8,
             length: 13.92,
             b0,
             b1,
@@ -477,9 +483,24 @@ impl VehicleBase {
     /// Сили зчепів беруться з поточного кроку (`f_fwd`, `f_bwd`): стиск дає
     /// від'ємну силу в зчепі, а критерій чекає стиск додатнім. Викликати після
     /// того, як усі зчепи вагона додали свої сили (тобто після `step`).
+    ///
+    /// Враховуються висота центра мас (`cg_height`), швидкість і підвищення
+    /// рейки в кривій: перенос навантаження між бортами змінює `Q` колеса.
     pub fn derail_margin(&self, params: derail::Params) -> f64 {
-        let car = derail::Car { base: self.length, mass: self.full_mass, axes: self.num_axis };
-        derail::margin(-self.f_fwd, -self.f_bwd, car, self.profile_point.curvature, params)
+        derail::margin_in(-self.f_fwd, -self.f_bwd, self.derail_car(), self.derail_curve(), params)
+    }
+
+    /// Запас від перекидання в кривій (`1 − |δ|`, `<= 0` — внутрішні колеса відірвалися)
+    pub fn rollover_margin(&self) -> f64 {
+        derail::rollover_margin(self.derail_car(), self.derail_curve())
+    }
+
+    fn derail_car(&self) -> derail::Car {
+        derail::Car::new(self.length, self.full_mass, self.num_axis).with_cg_height(self.cg_height)
+    }
+
+    fn derail_curve(&self) -> derail::Curve {
+        derail::Curve { curvature: self.profile_point.curvature, cant: self.profile_point.cant, speed: self.velocity.abs() }
     }
 
     /// `integrationPreStep`: зняти стан з вектора, підготувати сили
@@ -523,6 +544,9 @@ impl VehicleBase {
         }
         if let Some(v) = cfg.get_double(SEC, "Length") {
             self.length = v;
+        }
+        if let Some(v) = cfg.get_double(SEC, "CenterOfMassHeight") {
+            self.cg_height = v;
         }
         let axis = cfg.get_int(SEC, "NumAxis").unwrap_or(0);
         let diameter = cfg.get_double(SEC, "WheelDiameter").unwrap_or(0.0);

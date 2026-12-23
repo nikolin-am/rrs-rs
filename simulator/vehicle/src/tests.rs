@@ -331,3 +331,48 @@ fn derail_margin_follows_coupler_compression_in_a_curve() {
     b.full_mass = 90_000.0;
     assert!(b.derail_margin(p) > squeezed);
 }
+
+#[test]
+fn derail_margin_depends_on_center_of_mass_in_a_curve() {
+    let p = derail::Params::default();
+    let mut b = VehicleBase::new();
+    b.length = 14.0;
+    b.full_mass = 22_000.0;
+    b.num_axis = 4;
+    b.profile_point.curvature = 1.0 / 300.0;
+    b.f_fwd = -0.8e6;
+    b.f_bwd = -0.8e6;
+
+    // стоїмо в кривій з підвищенням: зовнішнє колесо розвантажене, тим більше, чим вищий центр мас
+    b.profile_point.cant = 0.08;
+    b.velocity = 0.0;
+    b.cg_height = 1.0;
+    let low = b.derail_margin(p);
+    b.cg_height = 2.5;
+    let high = b.derail_margin(p);
+    assert!(high < low, "{high} < {low}");
+
+    // нульова висота — перенос вимкнено, як у стандартному критерії
+    b.cg_height = 0.0;
+    b.profile_point.cant = 0.0;
+    b.velocity = 20.0;
+    let plain = derail::margin(0.8e6, 0.8e6, derail::Car::new(14.0, 22_000.0, 4), 1.0 / 300.0, p);
+    assert!((b.derail_margin(p) - plain).abs() < 1e-12);
+}
+
+#[test]
+fn rollover_margin_uses_speed_and_cg_height() {
+    let mut b = VehicleBase::new();
+    b.profile_point.curvature = 1.0 / 200.0;
+    b.cg_height = 2.5;
+    b.velocity = 0.0;
+    assert_eq!(b.rollover_margin(), 1.0);
+    b.velocity = 30.0;
+    assert!(b.rollover_margin() < 0.0);
+    // швидкість береться за модулем: їзда назад дає те саме
+    let fwd = b.rollover_margin();
+    b.velocity = -30.0;
+    assert_eq!(b.rollover_margin(), fwd);
+    b.cg_height = 1.2;
+    assert!(b.rollover_margin() > fwd);
+}
