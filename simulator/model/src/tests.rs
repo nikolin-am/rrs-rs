@@ -161,3 +161,62 @@ fn train_stops_at_dead_end() {
     assert!(v.abs() < 0.5, "v = {v}");
     assert!(c0 <= 150.0 + 1.0, "c0 = {c0}");
 }
+
+#[test]
+fn approaching_trains_are_coupled() {
+    let mut m = model(1000.0);
+    m.add_train(&init(300.0, 0.0, 1)).unwrap(); // попереду, стоїть
+    m.topology.borrow_mut().step_vehicles();
+    m.add_train(&init(200.0, 18.0, 1)).unwrap(); // позаду, їде 5 м/с
+    assert_eq!(m.trains.len(), 2);
+    for _ in 0..(30.0 / 0.015) as usize {
+        m.step();
+        if m.trains.len() == 1 {
+            break;
+        }
+    }
+    assert_eq!(m.trains.len(), 1, "склади мають зчепитися");
+    let t = &m.trains[0];
+    assert_eq!(t.vehicles_number(), 4);
+    let mut idx: Vec<usize> = t.vehicles().iter().map(|v| v.base().model_idx).collect();
+    idx.sort_unstable();
+    assert_eq!(idx, [0, 1, 2, 3]);
+    assert!(t.vehicles().iter().all(|v| v.base().train_idx == 0));
+    let topo = m.topology.borrow();
+    assert!((0..4).all(|i| topo.controller(i).is_some()));
+    // передній склад (вагони 0,1) — попереду заднього (2,3) за координатою
+    assert!(topo.controller(0).unwrap().traj_coord() > topo.controller(3).unwrap().traj_coord());
+}
+
+#[test]
+fn far_apart_trains_are_not_coupled() {
+    let mut m = model(1000.0);
+    m.add_train(&init(300.0, 0.0, 1)).unwrap();
+    m.topology.borrow_mut().step_vehicles();
+    m.add_train(&init(100.0, 0.0, 1)).unwrap();
+    for _ in 0..50 {
+        m.step();
+    }
+    assert_eq!(m.trains.len(), 2);
+}
+
+#[test]
+fn stretched_train_is_uncoupled() {
+    let mut m = model(1000.0);
+    m.add_train(&init(300.0, 0.0, 1)).unwrap();
+    // розвести другий вагон на 20 м назад (координата в векторі стану)
+    let idx = m.trains[0].vehicles()[1].base().state_idx;
+    m.trains[0].state_vector_mut()[idx] -= 20.0;
+    m.step();
+    assert_eq!(m.trains.len(), 2);
+    assert_eq!(m.trains[0].vehicles_number(), 1);
+    assert_eq!(m.trains[1].vehicles_number(), 1);
+    assert_eq!(m.trains[1].vehicles()[0].base().model_idx, 1);
+    assert_eq!(m.trains[1].vehicles()[0].base().train_idx, 1);
+    assert!(m.trains[1].path_hook.is_some());
+    // обидва кроки далі працюють
+    for _ in 0..20 {
+        m.step();
+    }
+    assert_eq!(m.trains.len(), 2);
+}
