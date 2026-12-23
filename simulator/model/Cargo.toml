@@ -1,0 +1,20 @@
+[package]
+name = "model"
+description = "Модель симуляції (порт simulator/model RRS): склади на топології, крок моделі"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+
+[dependencies]
+common-headers.workspace = true
+journal.workspace = true
+cfg-reader.workspace = true
+device.workspace = true
+vehicle = { path = "../vehicle" }
+train = { path = "../train" }
+topology = { path = "../topology" }
+
+[dev-dependencies]
+cfg-xml = { path = "../../CfgXml" }
+euler = { path = "../euler" }
+freightcar = { path = "../freightcar" }

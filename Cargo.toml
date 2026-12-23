@@ -21,6 +21,7 @@ members = [
     "simulator/freightcar",
     "simulator/train",
     "simulator/topology",
+    "simulator/model",
     # "simulator/ar265",  # ще не зібраний
     # "simulator/krm395",  # ще не зібраний
     # "simulator/kvt254",  # ще не зібраний
